@@ -464,8 +464,8 @@ def generate_pdf_documentation(manifest: dict, resilience_report: dict):
     pdf.sub_title("1.2. Instrucciones de Instalación y Despliegue Automático")
     steps_code = (
         "# PASO 1: Clonar el repositorio del proyecto y entrar al directorio\n"
-        "git clone https://github.com/julio-angulo/aegiscloud-aws-sentinel.git\n"
-        "cd aegiscloud-aws-sentinel\n\n"
+        "git clone https://github.com/Bonotopero/proyecto-final-V.git\n"
+        "cd proyecto-final-V\n\n"
         "# PASO 2: Instalar dependencias del proyecto\n"
         "python -m pip install -r requirements.txt\n\n"
         "# PASO 3: Configurar credenciales AWS (en ~/.aws/credentials o copiando .env.example a .env)\n"

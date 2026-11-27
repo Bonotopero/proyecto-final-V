@@ -45,8 +45,8 @@
 
 ### 1. Clonar el repositorio e instalar dependencias
 ```bash
-git clone https://github.com/julio-angulo/aegiscloud-aws-sentinel.git
-cd aegiscloud-aws-sentinel
+git clone https://github.com/Bonotopero/proyecto-final-V.git
+cd proyecto-final-V
 python -m pip install -r requirements.txt
 ```
 
