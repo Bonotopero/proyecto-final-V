@@ -1,0 +1,23 @@
+# Python & Virtual Env
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Secretos y Credenciales Locales (NUNCA subir a Git)
+.env
+*.pem
+*.key
+aws_credentials.txt
+
+# Base de datos WAL local de contingencia (generada en tiempo de ejecución)
+backend/local_wal_buffer.db
+backend/local_wal_buffer.db-journal
+*.sqlite3
+
+# Logs temporales
+*.log
+.DS_Store
+Thumbs.db
