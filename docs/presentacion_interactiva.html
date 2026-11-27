@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Presentación Defensa en Clase | AegisCloud Sentinel AWS</title>
+<style>
+  body {
+    margin: 0; font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0b1120; color: #f8fafc; overflow: hidden;
+  }
+  .deck-header {
+    height: 56px; background: #111827; border-bottom: 1px solid #1f2937;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+  }
+  .timer-pill {
+    background: #1e293b; border: 1px solid #3b82f6; padding: 6px 14px; border-radius: 99px;
+    font-weight: 700; color: #60a5fa; cursor: pointer;
+  }
+  .slide {
+    display: none; height: calc(100vh - 110px); padding: 36px 64px;
+    box-sizing: border-box; overflow-y: auto;
+  }
+  .slide.active { display: block; }
+  h1 { font-size: 2.4rem; margin-bottom: 8px; color: #60a5fa; }
+  h2 { font-size: 1.65rem; color: #fbbf24; margin-top: 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+  .box {
+    background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 20px;
+  }
+  .box h3 { color: #34d399; margin-top: 0; }
+  code { background: #090d16; color: #38bdf8; padding: 2px 6px; border-radius: 4px; }
+  .deck-footer {
+    height: 54px; background: #111827; border-top: 1px solid #1f2937;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+  }
+  .btn {
+    background: #2563eb; color: white; border: none; padding: 8px 18px;
+    border-radius: 8px; font-weight: 600; cursor: pointer; text-decoration: none;
+  }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.92rem; }
+  th, td { border: 1px solid #334155; padding: 10px 12px; text-align: left; }
+  th { background: #1e293b; color: #93c5fd; }
+</style>
+</head>
+<body>
+  <div class="deck-header">
+    <div><strong>⚡ AegisCloud Sentinel</strong> &mdash; Presentación y Defensa de Proyecto Final AWS</div>
+    <div style="display:flex; gap:12px; align-items:center;">
+      <span class="timer-pill" onclick="toggleTimer()" id="timerDisplay">⏱️ Cronómetro Defensa: 00:00 (Clic para iniciar)</span>
+      <a href="/" class="btn" style="background:#059669;">🚀 Ir a la Aplicación en Vivo</a>
+    </div>
+  </div>
+
+  <!-- SLIDE 1 -->
+  <div class="slide active">
+    <p style="color:#fbbf24; font-weight:700; letter-spacing:0.06em;">UNIVERSIDAD DE GUADALAJARA | PROYECTO FINAL AWS (100 PUNTOS)</p>
+    <h1>AegisCloud Sentinel</h1>
+    <h2>Plataforma Web Cloud-Native de Telemetría Industrial IoT, Gestión de Activos y Resiliencia en AWS</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Ficha del Proyecto</h3>
+        <ul>
+          <li><strong>Alumno:</strong> Julio Angulo (<code>julio.angulo0549@alumnos.udg.mx</code>)</li>
+          <li><strong>Profesor:</strong> Victor Hugo Vega Fregoso</li>
+          <li><strong>Cuenta AWS Real:</strong> <code>471112618125</code> (Región <code>us-east-1</code>)</li>
+          <li><strong>Categoría:</strong> Aplicación Web Full-Stack (Starlette + Uvicorn + SPA Dashboard)</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Cumplimiento de las 4 Reglas</h3>
+        <ul>
+          <li><strong>1. Cero Clics en Consola:</strong> Aprovisionamiento 100% vía <code>infra/deploy_aws_infra.py</code> y <code>deploy.sh</code>.</li>
+          <li><strong>2. Pruebas de Resiliencia:</strong> Circuit Breaker + S3 Cloud Failover Buffer + SQLite WAL + Bóveda DLQ (0% pérdida).</li>
+          <li><strong>3. Categoría Web:</strong> Dashboard en tiempo real con laboratorio interactivo de Chaos Engineering.</li>
+          <li><strong>4. Nivel Ingeniería:</strong> 6 servicios AWS integrados y verificados en vivo.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2 -->
+  <div class="slide">
+    <h2>Parte 1: Demostración en Vivo (5 Minutos) &mdash; Guion Paso a Paso</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>Minuto 0:00 - 2:30 | Despliegue IaC y Flujo Nominal</h3>
+        <ol>
+          <li>Mostrar terminal ejecutando <code>python infra/deploy_aws_infra.py</code> (construye los 6 servicios AWS en ~7.7s sin tocar la consola web).</li>
+          <li>Abrir Dashboard en <code>http://127.0.0.1:8050</code> y mostrar los 5 activos industriales cargados desde <strong>Amazon DynamoDB</strong>.</li>
+          <li>Enviar una lectura de <strong>Sobrecarga Crítica (99.6 °C / 146.5 PSI)</strong>: observar cómo crea el incidente en DynamoDB, publica alerta en <strong>Amazon SNS</strong> y transmite el log a <strong>Amazon CloudWatch Logs</strong>.</li>
+        </ol>
+      </div>
+      <div class="box">
+        <h3>Minuto 2:30 - 5:00 | "Demuéstrame que no se rompe" (Resiliencia en Vivo)</h3>
+        <ol>
+          <li>Ir a la pestaña <strong>🛡️ Laboratorio de Resiliencia</strong> y hacer clic en <strong>"Simular Caída de DynamoDB"</strong> (Circuit Breaker pasa a <code>OPEN</code>).</li>
+          <li>Enviar telemetría mientras DynamoDB está "caído": comprobar que la app <strong>NO falla</strong>; enruta la escritura a <strong>Amazon S3 Cloud Failover Queue + SQLite WAL</strong> y sirve lecturas desde caché.</li>
+          <li>Inyectar un <strong>Poison Pill (-999.9 °C)</strong>: mostrar cómo es aislado en la bóveda <code>dlq-quarantine/</code> sin detener el sistema.</li>
+          <li>Hacer clic en <strong>"Ejecutar Auto-Recuperación (Self-Healing)"</strong>: el Circuit Breaker vuelve a <code>CLOSED</code> y drena todos los eventos pendientes hacia DynamoDB con <strong>0.0% pérdida de datos</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3 -->
+  <div class="slide">
+    <h2>Parte 2: Explicación Técnica (3-5 Minutos) &mdash; Arquitectura y Flujo de Datos</h2>
+    <div class="box">
+      <h3>Función de los 6 Servicios de AWS y Flujo de Datos</h3>
+      <table>
+        <thead>
+          <tr><th>Servicio AWS</th><th>Recurso Aprovisionado</th><th>Función en el Flujo de Datos</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1. Amazon DynamoDB</strong></td><td><code>AegisCloud_Devices_Sensors</code><br/><code>AegisCloud_Telemetry_Events</code><br/><code>AegisCloud_Incidents_Resilience</code></td><td>Base de datos primaria NoSQL On-Demand (<10 ms) para estado de activos, series de tiempo de telemetría y bitácora de incidentes.</td></tr>
+          <tr><td><strong>2. Amazon S3</strong></td><td><code>s3://aegiscloud-sentinel-471112618125-us-east-1</code> (Versioning Enabled)</td><td>Almacena Snapshots DR (<code>backups/</code>), cola de contingencia (<code>failover-buffer/</code>), cuarentena DLQ (<code>dlq-quarantine/</code>) y Portal Cloud HTTPS.</td></tr>
+          <tr><td><strong>3. Amazon SNS</strong></td><td><code>AegisCloud-CriticalAlerts-Topic</code></td><td>Bus Pub/Sub que distribuye alertas críticas instantáneas cuando un nodo supera umbrales térmicos o se aísla un Poison Pill.</td></tr>
+          <tr><td><strong>4. AWS Systems Manager</strong></td><td><code>/aegiscloud/sentinel/config</code><br/><code>/aegiscloud/sentinel/resilience_state</code></td><td>SSM Parameter Store para configuración dinámica en la nube y sincronización del estado del Circuit Breaker.</td></tr>
+          <tr><td><strong>5. Amazon EventBridge</strong></td><td><code>AegisCloud-Watchdog-Heartbeat</code></td><td>Regla serverless programada (<code>rate(15 minutes)</code>) que ejecuta pulsos de auditoría automática hacia SNS.</td></tr>
+          <tr><td><strong>6. Amazon CloudWatch</strong></td><td>Namespace <code>AegisCloud/Operations</code> + LogGroup <code>/aegiscloud/sentinel/telemetry-engine</code></td><td>Métricas operativas en vivo, streaming de logs JSON estructurados y alarma automática <code>AegisCloud-CriticalAnomaly-Alarm</code>.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SLIDE 4 -->
+  <div class="slide">
+    <h2>Justificación de Decisiones y Análisis de Costos (Estimación Anual)</h2>
+    <div class="grid-2">
+      <div class="box">
+        <h3>¿Por qué estos servicios y no otros?</h3>
+        <ul>
+          <li><strong>DynamoDB On-Demand vs. RDS Multi-AZ:</strong> Escalamiento instantáneo por petición sin pagar instancias ociosas 24/7; ideal para escrituras intensivas IoT.</li>
+          <li><strong>S3 Versionado + WAL Local vs. EBS/EFS:</strong> Durabilidad de 11 nueves (99.999999999%) a $0.023/GB con protección contra corrupción.</li>
+          <li><strong>SNS + EventBridge vs. Brokers en EC2:</strong> Cero mantenimiento de infraestructura de mensajería y pago estricto por evento.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Reporte de Costos (Actual vs. 1 Año sin Capa Gratuita)</h3>
+        <ul>
+          <li><strong>Costo Generado en Desarrollo/Lab:</strong> <code>$0.00 USD</code> (AWS Academy / Free Tier).</li>
+          <li><strong>Proyección Producción (50 Nodos IoT, 13.1M eventos/mes):</strong>
+            <ul>
+              <li>DynamoDB On-Demand (25 GB + 28M req): <strong>$19.40 USD/mes</strong></li>
+              <li>CloudWatch Metrics, Alarms & Logs (12 GB): <strong>$11.50 USD/mes</strong></li>
+              <li>Amazon S3 (150 GB + Requests): <strong>$4.65 USD/mes</strong></li>
+              <li>Amazon SNS + EventBridge + SSM + Transfer: <strong>$9.30 USD/mes</strong></li>
+            </ul>
+          </li>
+          <li><strong>Costo Total Anual Fuera de Free Tier:</strong> <code>$44.85 USD/mes</code> = <strong><code>$538.20 USD/año</code></strong> (81.2% más económico que EC2 + RDS tradicional de $2,864 USD/año).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="deck-footer">
+    <div>Usa las flechas del teclado <code>&larr;</code> <code>&rarr;</code> o los botones para avanzar</div>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <button class="btn" onclick="changeSlide(-1)">&larr; Anterior</button>
+      <span id="slideIndicator">Diapositiva 1 / 4</span>
+      <button class="btn" onclick="changeSlide(1)">Siguiente &rarr;</button>
+    </div>
+  </div>
+
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    function changeSlide(dir) {
+      slides[currentSlide].classList.remove('active');
+      currentSlide = (currentSlide + dir + slides.length) % slides.length;
+      slides[currentSlide].classList.add('active');
+      document.getElementById('slideIndicator').textContent = `Diapositiva ${currentSlide + 1} / ${slides.length}`;
+    }
+    window.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') changeSlide(1);
+      if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+
+    let timerSec = 0;
+    let timerInterval = null;
+    function toggleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      } else {
+        timerInterval = setInterval(() => {
+          timerSec++;
+          const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
+          const s = String(timerSec % 60).padStart(2, '0');
+          const phase = timerSec <= 300 ? 'DEMO EN VIVO (5m)' : 'EXPLICACIÓN TÉCNICA (3-5m)';
+          document.getElementById('timerDisplay').textContent = `⏱️ ${m}:${s} | ${phase}`;
+        }, 1000);
+      }
+    }
+  </script>
+</body>
+</html>
