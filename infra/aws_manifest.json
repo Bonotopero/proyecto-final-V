@@ -1,0 +1,61 @@
+{
+  "project_name": "AegisCloud Sentinel",
+  "deployed_at": "2026-11-27T05:25:10.834868+00:00",
+  "deployment_duration_seconds": 7.68,
+  "aws_account_id": "471112618125",
+  "aws_region": "us-east-1",
+  "caller_arn": "arn:aws:iam::471112618125:user/awsstudent",
+  "lab_role_arn": "arn:aws:iam::471112618125:role/LabRole",
+  "dynamodb": {
+    "AegisCloud_Devices_Sensors": {
+      "name": "AegisCloud_Devices_Sensors",
+      "arn": "arn:aws:dynamodb:us-east-1:471112618125:table/AegisCloud_Devices_Sensors",
+      "status": "ACTIVE",
+      "billing_mode": "PAY_PER_REQUEST"
+    },
+    "AegisCloud_Telemetry_Events": {
+      "name": "AegisCloud_Telemetry_Events",
+      "arn": "arn:aws:dynamodb:us-east-1:471112618125:table/AegisCloud_Telemetry_Events",
+      "status": "ACTIVE",
+      "billing_mode": "PAY_PER_REQUEST"
+    },
+    "AegisCloud_Incidents_Resilience": {
+      "name": "AegisCloud_Incidents_Resilience",
+      "arn": "arn:aws:dynamodb:us-east-1:471112618125:table/AegisCloud_Incidents_Resilience",
+      "status": "ACTIVE",
+      "billing_mode": "PAY_PER_REQUEST"
+    }
+  },
+  "s3": {
+    "bucket_name": "aegiscloud-sentinel-471112618125-us-east-1",
+    "arn": "arn:aws:s3:::aegiscloud-sentinel-471112618125-us-east-1",
+    "versioning": "Enabled",
+    "failover_prefix": "failover-buffer/",
+    "dlq_prefix": "dlq-quarantine/",
+    "portal_url": "https://aegiscloud-sentinel-471112618125-us-east-1.s3.amazonaws.com/portal/status.html?AWSAccessKeyId=AKIAW3MEACCGXXDGSHGI&Signature=g3E5lWGC9kzF5rwQWejbGIZJdmM%3D&Expires=1796361905"
+  },
+  "sns": {
+    "topic_name": "AegisCloud-CriticalAlerts-Topic",
+    "topic_arn": "arn:aws:sns:us-east-1:471112618125:AegisCloud-CriticalAlerts-Topic"
+  },
+  "ssm": {
+    "config_param": "/aegiscloud/sentinel/config",
+    "resilience_param": "/aegiscloud/sentinel/resilience_state"
+  },
+  "lambda": {
+    "function_name": "AegisCloud-CloudTelemetryEngine",
+    "runtime": "python3.10-cloud-native",
+    "function_url": "https://aegiscloud-sentinel-471112618125-us-east-1.s3.amazonaws.com/portal/status.html?AWSAccessKeyId=AKIAW3MEACCGXXDGSHGI&Signature=g3E5lWGC9kzF5rwQWejbGIZJdmM%3D&Expires=1796361905"
+  },
+  "eventbridge": {
+    "rule_name": "AegisCloud-Watchdog-Heartbeat",
+    "rule_arn": "arn:aws:events:us-east-1:471112618125:rule/AegisCloud-Watchdog-Heartbeat",
+    "schedule": "rate(15 minutes)"
+  },
+  "cloudwatch": {
+    "namespace": "AegisCloud/Operations",
+    "alarm_name": "AegisCloud-CriticalAnomaly-Alarm",
+    "log_group": "/aegiscloud/sentinel/telemetry-engine",
+    "log_stream": "production-telemetry-stream"
+  }
+}
