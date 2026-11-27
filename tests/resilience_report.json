@@ -1,0 +1,57 @@
+{
+  "suite_name": "AegisCloud Sentinel - Automated Resilience & Chaos Verification Suite",
+  "executed_at": "2026-11-27T05:25:58.411274+00:00",
+  "total_tests": 5,
+  "passed_tests": 5,
+  "failed_tests": 0,
+  "availability_score_percent": 100.0,
+  "data_loss_percent": 0.0,
+  "total_duration_seconds": 5.27,
+  "scenarios": [
+    {
+      "test_id": "RES-01",
+      "name": "Flujo Nominal Serverless (Lambda + DynamoDB + CloudWatch)",
+      "hypothesis": "Bajo condiciones normales, AWS Lambda evalúa y persiste la telemetría en DynamoDB en < 1.5s.",
+      "passed": true,
+      "latency_ms": 1062.25,
+      "status_returned": "PROCESSED_BY_AWS_LAMBDA",
+      "details": "Evento procesado por AWS Lambda: EVT-8A20B417"
+    },
+    {
+      "test_id": "RES-02",
+      "name": "Caída de Base de Datos Primaria (DynamoDB Outage -> SQS & SQLite WAL Failover)",
+      "hypothesis": "Si DynamoDB cae, el Circuit Breaker se abre (OPEN), las lecturas usan Caché WAL y las escrituras se aseguran en Amazon SQS + WAL con 0% errores 500.",
+      "passed": true,
+      "latency_ms": 551.77,
+      "status_returned": "FAILOVER_BUFFERED_SQS_AND_WAL",
+      "details": "Lecturas servidas desde caché (5 activos). Escritura asegurada en SQS MsgId=CBUF-1795757154306-E7CB11 y WAL=WAL-1795757154299-7DA2CA."
+    },
+    {
+      "test_id": "RES-03",
+      "name": "Auto-Recuperación (Self-Healing Replay SQS + WAL -> DynamoDB)",
+      "hypothesis": "Al restablecerse DynamoDB, el sistema cierra el Circuit Breaker y drena automáticamente los mensajes de SQS y WAL sin perder ningún registro (0% Data Loss).",
+      "passed": true,
+      "latency_ms": 1106.7,
+      "status_returned": "RECOVERED_AND_SYNCHRONIZED",
+      "details": "Circuit Breaker=CLOSED. Registros WAL sincronizados=3, Mensajes SQS drenados=1, Pérdida=0.0%."
+    },
+    {
+      "test_id": "RES-04",
+      "name": "Aislamiento de Trama Corrupta (Poison Pill -> Amazon SQS DLQ + S3 Quarantine)",
+      "hypothesis": "Un paquete corrupto no debe detener el consumidor; debe aislarse en la Dead-Letter Queue (DLQ) y archivarse en S3 para auditoría forense.",
+      "passed": true,
+      "latency_ms": 592.39,
+      "status_returned": "QUARANTINED_IN_DLQ_AND_S3",
+      "details": "Cuarentena ID=DLQ-1795757155-D30E19, SQS DLQ MsgId=DLQ-1795757155-D30E19, S3 Key=dlq-quarantine/DLQ-1795757155-D30E19.json."
+    },
+    {
+      "test_id": "RES-05",
+      "name": "Snapshot de Recuperación en Amazon S3 + Prueba de Estrés por Ráfaga",
+      "hypothesis": "El sistema genera snapshots completos en S3 con versionado activo y soporta ráfagas consecutivas con 100% de disponibilidad.",
+      "passed": true,
+      "latency_ms": 1956.53,
+      "status_returned": "SNAPSHOT_UPLOADED",
+      "details": "Snapshot s3://aegiscloud-sentinel-471112618125-us-east-1/backups/snapshot_1795757156.json (7410 bytes). Ráfaga: 5/5 exitosas."
+    }
+  ]
+}
