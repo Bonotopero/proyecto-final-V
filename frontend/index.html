@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisCloud Sentinel | Plataforma Cloud-Native & Resiliencia en AWS</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Top AWS Navigation & Cloud Status Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">⚡</div>
+      <div>
+        <h1>AegisCloud Sentinel <span class="badge-version">AWS Cloud-Native v2.4</span></h1>
+        <p class="subtitle">Plataforma Distribuida de Telemetría Industrial IoT, Gestión de Activos y Resiliencia Operativa</p>
+      </div>
+    </div>
+    <div class="cloud-meta">
+      <div class="meta-pill">
+        <span class="dot live-dot" id="globalStatusDot"></span>
+        <span id="globalModeText">AWS us-east-1 EN LÍNEA</span>
+      </div>
+      <div class="meta-pill">
+        <span>Cuenta AWS: <strong id="awsAccountId">471112618125</strong></span>
+      </div>
+      <a id="lambdaUrlBtn" href="#" target="_blank" class="btn btn-outline btn-sm" style="display:none;">
+        🌐 Abrir Endpoint Público AWS Lambda
+      </a>
+      <a href="/presentacion" target="_blank" class="btn btn-accent btn-sm">
+        🎤 Modo Presentación Defensa
+      </a>
+      <button class="btn btn-primary btn-sm" onclick="refreshAll()">🔄 Sincronizar AWS</button>
+    </div>
+  </header>
+
+  <!-- Degraded / Failover Alert Banner -->
+  <div id="failoverBanner" class="failover-banner hidden">
+    <div class="failover-icon">🛡️</div>
+    <div class="failover-content">
+      <strong>MODO DE RESILIENCIA Y ALTA DISPONIBILIDAD ACTIVO (CIRCUIT BREAKER OPEN)</strong>
+      <p id="failoverBannerDetail">
+        La base de datos primaria se encuentra en contingencia simulada. Las lecturas se sirven desde la Caché Local WAL y todas las escrituras se aseguran automáticamente en Amazon SQS + SQLite Write-Ahead Log con 0% pérdida de datos.
+      </p>
+    </div>
+    <button class="btn btn-heal" onclick="triggerChaos('self_heal_recover')">
+      ✨ Ejecutar Auto-Recuperación (Self-Healing -> DynamoDB)
+    </button>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="container">
+    <!-- 6 AWS Services Live Status Strip -->
+    <section class="aws-services-strip">
+      <div class="service-card" id="svc-dynamodb">
+        <div class="svc-header">
+          <span class="svc-tag">NoSQL DB</span>
+          <span class="svc-status status-ok" id="st-dynamodb">CLOSED (OK)</span>
+        </div>
+        <h3>Amazon DynamoDB</h3>
+        <p>3 Tablas On-Demand (Activos, Telemetría, Incidentes)</p>
+      </div>
+
+      <div class="service-card" id="svc-lambda">
+        <div class="svc-header">
+          <span class="svc-tag">Serverless</span>
+          <span class="svc-status status-ok" id="st-lambda">CLOSED (OK)</span>
+        </div>
+        <h3>AWS Lambda</h3>
+        <p>AegisCloud-TelemetryProcessor (Python 3.12 + URL)</p>
+      </div>
+
+      <div class="service-card" id="svc-sqs">
+        <div class="svc-header">
+          <span class="svc-tag">Message Queue</span>
+          <span class="svc-status status-ok" id="st-sqs">ACTIVO</span>
+        </div>
+        <h3>Amazon SQS + DLQ</h3>
+        <p>Cola Ingesta + Dead-Letter Queue (Redrive max=3)</p>
+      </div>
+
+      <div class="service-card" id="svc-s3">
+        <div class="svc-header">
+          <span class="svc-tag">Object Storage</span>
+          <span class="svc-status status-ok" id="st-s3">VERSIONADO</span>
+        </div>
+        <h3>Amazon S3</h3>
+        <p>Snapshots DR, Cuarentena Forense DLQ y Backups</p>
+      </div>
+
+      <div class="service-card" id="svc-sns">
+        <div class="svc-header">
+          <span class="svc-tag">Pub/Sub Alerts</span>
+          <span class="svc-status status-ok">ONLINE</span>
+        </div>
+        <h3>Amazon SNS</h3>
+        <p>AegisCloud-CriticalAlerts-Topic (Alertas Tiempo Real)</p>
+      </div>
+
+      <div class="service-card" id="svc-cw">
+        <div class="svc-header">
+          <span class="svc-tag">Observability</span>
+          <span class="svc-status status-ok">METRICAS OK</span>
+        </div>
+        <h3>Amazon CloudWatch</h3>
+        <p>Namespace: AegisCloud/Operations + Logs Lambda</p>
+      </div>
+    </section>
+
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Activos Industriales Monitoreados</span>
+        <div class="kpi-value" id="kpiDevicesCount">5</div>
+        <span class="kpi-sub" id="kpiDevicesSource">Fuente: Amazon DynamoDB Live</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Health Score Operativo Promedio</span>
+        <div class="kpi-value text-emerald" id="kpiAvgHealth">92.4%</div>
+        <span class="kpi-sub">Evaluado por AWS Lambda Serverless</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Registros en Buffer Contingencia (WAL / SQS)</span>
+        <div class="kpi-value text-amber" id="kpiBufferedCount">0</div>
+        <span class="kpi-sub" id="kpiReplayedSub">Sincronizados por Auto-Healing: 0</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Mensajes Corruptos Aislados (SQS DLQ)</span>
+        <div class="kpi-value text-rose" id="kpiDlqCount">0</div>
+        <span class="kpi-sub">Pérdida de Datos en Contingencia: <strong>0.0%</strong></span>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab('tab-dashboard', this)">📊 Monitoreo & Telemetría en Vivo</button>
+      <button class="tab-btn" onclick="switchTab('tab-resilience', this)">🛡️ Laboratorio de Resiliencia ("Demuéstrame que no se rompe")</button>
+      <button class="tab-btn" onclick="switchTab('tab-assets', this)">🏭 Gestión de Activos & Nodos IoT</button>
+      <button class="tab-btn" onclick="switchTab('tab-s3', this)">☁️ Bóveda Amazon S3 & Incidentes</button>
+    </nav>
+
+    <!-- TAB 1: LIVE TELEMETRY & CHARTS -->
+    <section id="tab-dashboard" class="tab-panel active">
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Telemetría Industrial Multi-Nodo en Tiempo Real</h2>
+              <p>Temperatura (°C), Presión (PSI) y Consumo (kW) almacenados en Amazon DynamoDB</p>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="telemetryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Simulador de Ingesta Serverless (AWS Lambda + DynamoDB)</h2>
+              <p>Envía tramas de telemetría reales al pipeline en la nube o prueba umbrales críticos</p>
+            </div>
+          </div>
+
+          <div class="quick-actions">
+            <button class="btn btn-emerald" onclick="sendPresetTelemetry('NORMAL')">
+              ✅ Enviar Lectura Nominal
+            </button>
+            <button class="btn btn-amber" onclick="sendPresetTelemetry('WARNING')">
+              ⚠️ Simular Deriva Preventiva
+            </button>
+            <button class="btn btn-danger" onclick="sendPresetTelemetry('CRITICAL')">
+              🔥 Simular Sobrecarga Crítica (SNS + Incidente)
+            </button>
+          </div>
+
+          <form id="telemetryForm" class="form-grid" onsubmit="submitCustomTelemetry(event)">
+            <div>
+              <label>Nodo / Activo Industrial</label>
+              <select id="t_device_id"></select>
+            </div>
+            <div>
+              <label>Planta / Ubicación</label>
+              <input type="text" id="t_facility" value="Planta Guadalajara Norte" required />
+            </div>
+            <div>
+              <label>Temperatura (°C) [Crítico &ge; 95]</label>
+              <input type="number" step="0.1" id="t_temp" value="74.5" required />
+            </div>
+            <div>
+              <label>Presión (PSI) [Crítico &ge; 140]</label>
+              <input type="number" step="0.1" id="t_press" value="106.0" required />
+            </div>
+            <div>
+              <label>Vibración (mm/s) [Crítico &ge; 9.5]</label>
+              <input type="number" step="0.1" id="t_vib" value="3.4" required />
+            </div>
+            <div>
+              <label>Potencia (kW)</label>
+              <input type="number" step="0.1" id="t_power" value="345.0" required />
+            </div>
+            <div class="full-span">
+              <button type="submit" class="btn btn-primary full-width">
+                🚀 Procesar Telemetría en AWS (Lambda &rarr; DynamoDB &rarr; CloudWatch)
+              </button>
+            </div>
+          </form>
+
+          <div id="lastIngestionResult" class="result-toast hidden"></div>
+        </div>
+      </div>
+
+      <!-- Recent Telemetry Table -->
+      <div class="card mt-20">
+        <div class="card-header">
+          <div>
+            <h2>Bitácora de Eventos de Telemetría (<span id="telemetrySourceBadge">AMAZON_DYNAMODB_LIVE</span>)</h2>
+            <p>Últimas transacciones procesadas por AWS Lambda o por el Motor de Failover Edge</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID Evento</th>
+                <th>Nodo Industrial</th>
+                <th>Temp (°C)</th>
+                <th>Presión (PSI)</th>
+                <th>Vibración</th>
+                <th>Health Score</th>
+                <th>Estado / Severidad</th>
+                <th>Motor Procesador</th>
+                <th>Timestamp (UTC)</th>
+              </tr>
+            </thead>
+            <tbody id="telemetryTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RESILIENCE & CHAOS ENGINEERING LAB -->
+    <section id="tab-resilience" class="tab-panel">
+      <div class="card highlight-card">
+        <div class="card-header">
+          <div>
+            <h2>🛡️ Centro de Pruebas de Resiliencia y Chaos Engineering ("Demuéstrame que no se rompe")</h2>
+            <p>Inyecta fallas reales en los componentes de AWS en vivo y comprueba cómo el sistema sobrevive sin perder un solo dato.</p>
+          </div>
+        </div>
+
+        <div class="chaos-grid">
+          <div class="chaos-box">
+            <div class="chaos-badge badge-red">Escenario de Falla #1</div>
+            <h3>Caída o Throttling de Amazon DynamoDB</h3>
+            <p>
+              Abre el <strong>Circuit Breaker (OPEN)</strong> simulando una interrupción total de la base de datos primaria.
+              Las lecturas conmutan instantáneamente a la <strong>Caché Local Read-Through</strong> y las nuevas escrituras se encolan en
+              <strong>Amazon SQS + SQLite WAL</strong> sin errores HTTP 500.
+            </p>
+            <button class="btn btn-danger full-width" onclick="triggerChaos('simulate_dynamodb_outage')">
+              💥 Simular Caída de DynamoDB (Abrir Circuit Breaker)
+            </button>
+          </div>
+
+          <div class="chaos-box">
+            <div class="chaos-badge badge-amber">Escenario de Falla #2</div>
+            <h3>Inyección de Mensaje Corrupto ("Poison Pill")</h3>
+            <p>
+              Envía una trama malformada (`0xDEAD_BEEF`, `-999.9°C`). En lugar de bloquear el consumidor en un bucle infinito,
+              el validador la aísla en la <strong>Dead-Letter Queue (Amazon SQS DLQ)</strong> y guarda evidencia forense en <strong>Amazon S3</strong>.
+            </p>
+            <button class="btn btn-amber full-width" onclick="triggerChaos('inject_poison_pill')">
+              ☠️ Inyectar Poison Pill &rarr; Cuarentena SQS DLQ + S3
+            </button>
+          </div>
+
+          <div class="chaos-box">
+            <div class="chaos-badge badge-purple">Escenario de Falla #3</div>
+            <h3>Fallo en Microservicio AWS Lambda + Ráfaga</h3>
+            <p>
+              Simula indisponibilidad del compute serverless o lanza una <strong>ráfaga concurrente de 8 transacciones</strong>
+              para demostrar procesamiento híbrido Edge + AWS sin degradar la experiencia del usuario.
+            </p>
+            <div class="btn-group-vertical">
+              <button class="btn btn-outline full-width" onclick="triggerChaos('simulate_lambda_outage')">
+                ⚡ Simular Timeout en AWS Lambda
+              </button>
+              <button class="btn btn-primary full-width mt-8" onclick="triggerChaos('burst_stress_test')">
+                🚀 Ejecutar Ráfaga de Estrés (8 Transacciones)
+              </button>
+            </div>
+          </div>
+
+          <div class="chaos-box heal-box">
+            <div class="chaos-badge badge-green">Escenario #4: Auto-Recuperación</div>
+            <h3>Self-Healing &amp; Sincronización Automática</h3>
+            <p>
+              Restaura los Circuit Breakers a estado <strong>CLOSED</strong>, drena automáticamente los mensajes retenidos en
+              <strong>Amazon SQS (`AegisCloud-Ingestion-Queue`)</strong> y el <strong>Write-Ahead Log (SQLite WAL)</strong>,
+              y los escribe en <strong>Amazon DynamoDB</strong> logrando <strong>0% pérdida de datos</strong>.
+            </p>
+            <button class="btn btn-heal full-width" onclick="triggerChaos('self_heal_recover')">
+              ✨ Ejecutar Auto-Recuperación (Self-Healing &amp; Replay)
+            </button>
+          </div>
+        </div>
+
+        <div id="chaosActionOutput" class="chaos-console">
+          <strong>Consola de Respuesta Chaos Engineering:</strong> Listo para ejecutar pruebas de resistencia en vivo.
+        </div>
+      </div>
+
+      <!-- Resilience Audit Trail -->
+      <div class="card mt-20">
+        <div class="card-header">
+          <div>
+            <h2>Bitácora de Auditoría del Motor de Resiliencia (Circuit Breaker, SQS, DLQ y WAL)</h2>
+            <p>Registro cronológico inmutable de conmutaciones por error (failovers), cuarentenas y auto-recuperaciones</p>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID Log</th>
+                <th>Evento de Resiliencia</th>
+                <th>Componente</th>
+                <th>Severidad</th>
+                <th>Detalle Técnico de Mitigación</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="resilienceLogTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: INDUSTRIAL ASSETS & DEVICES -->
+    <section id="tab-assets" class="tab-panel">
+      <div class="grid-2col-asymmetric">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Inventario de Nodos Industriales en Amazon DynamoDB</h2>
+              <p>Tabla: <code>AegisCloud_Devices_Sensors</code> (On-Demand Pay-Per-Request)</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID Nodo</th>
+                  <th>Nombre del Activo</th>
+                  <th>Planta / Zona</th>
+                  <th>Temp / Presión</th>
+                  <th>Health Score</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody id="devicesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Registrar / Actualizar Activo Industrial</h2>
+              <p>Persistencia directa en DynamoDB (o en SQS + WAL si el Circuit Breaker está abierto)</p>
+            </div>
+          </div>
+          <form id="deviceForm" class="form-grid" onsubmit="submitDevice(event)">
+            <div class="full-span">
+              <label>ID del Nodo (ej. NODE-GDL-PUMP-06)</label>
+              <input type="text" id="d_id" placeholder="NODE-GDL-PUMP-06" required />
+            </div>
+            <div class="full-span">
+              <label>Nombre del Equipo Industrial</label>
+              <input type="text" id="d_name" placeholder="Bomba Centrífuga Multietapa #6" required />
+            </div>
+            <div>
+              <label>Planta / Instalación</label>
+              <input type="text" id="d_facility" value="Planta Guadalajara Norte" required />
+            </div>
+            <div>
+              <label>Zona / Sector</label>
+              <input type="text" id="d_zone" value="Sector Hidráulico F2" required />
+            </div>
+            <div>
+              <label>Temperatura Inicial (°C)</label>
+              <input type="number" step="0.1" id="d_temp" value="70.0" required />
+            </div>
+            <div>
+              <label>Presión Inicial (PSI)</label>
+              <input type="number" step="0.1" id="d_press" value="105.0" required />
+            </div>
+            <div class="full-span">
+              <button type="submit" class="btn btn-primary full-width">💾 Guardar Activo en AWS</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AMAZON S3 VAULT & INCIDENTS -->
+    <section id="tab-s3" class="tab-panel">
+      <div class="grid-2col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>☁️ Bóveda de Recuperación en Amazon S3</h2>
+              <p>Bucket: <code id="s3BucketLabel">aegiscloud-sentinel-...</code> (Versioning Enabled)</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="createS3Snapshot()">
+              📸 Crear Snapshot DR en S3 Ahora
+            </button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Clave del Objeto S3 (Key)</th>
+                  <th>Tamaño</th>
+                  <th>ETag (MD5)</th>
+                  <th>Última Modificación</th>
+                </tr>
+              </thead>
+              <tbody id="s3ObjectsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>🚨 Incidentes Operativos y Auto-Recuperaciones</h2>
+              <p>Tabla DynamoDB: <code>AegisCloud_Incidents_Resilience</code> + Tópico Amazon SNS</p>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>ID Incidente</th>
+                  <th>Nodo</th>
+                  <th>Categoría</th>
+                  <th>Severidad</th>
+                  <th>Descripción &amp; Mitigación</th>
+                </tr>
+              </thead>
+              <tbody id="incidentsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div>
+      <strong>AegisCloud Sentinel</strong> &mdash; Proyecto Final AWS | Infraestructura 100% Automatizada con Python Boto3 &amp; Shell Script
+    </div>
+    <div>
+      Arquitectura Resiliente: Amazon DynamoDB + AWS Lambda + Amazon SQS/DLQ + Amazon S3 + Amazon SNS + Amazon CloudWatch
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
